@@ -15,3 +15,14 @@ Objetivos:
 
 No implementes todavía el workflow de GitHub Actions ni la evaluación de umbrales.
 ```
+
+## Prompt para crear el workflow del ejemplo 6
+
+```text
+Crea el workflow `.github/workflows/06-pubsub-payload.yml` para ejecutar el ejemplo 6 en GitHub Actions, con `workflow_dispatch`, `push` y `pull_request`.
+
+Debe descargar el repo con Git LFS, construir las imágenes, arrancar el NAO virtual, esperar al puerto 9559, arrancar el suscriptor, ejecutar el publicador con los tres payloads, validar la recepción de los tres tamaños, publicar logs y métricas JSON/CSV como artefactos incluso si falla, y limpiar los contenedores siempre.
+
+Documenta este workflow en `docs/procesoPractica.md`. No implementes todavía los umbrales ni el evaluador.
+```
+

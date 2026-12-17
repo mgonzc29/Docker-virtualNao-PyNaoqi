@@ -1,0 +1,149 @@
+name: "CI - Ejemplo 6: latencia y jitter por payload"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOCKER_BUILDKIT: "1"
+    steps:
+      - name: Checkout repositorio (con Git LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Construir imagen nao:test (naoqi_virtual)
+        working-directory: ./naoqi_virtual
+        run: |
+          docker build --platform linux/amd64 -t nao:test .
+
+      - name: Construir imagen pynaoqi:test (naoqi_pySketch)
+        working-directory: ./naoqi_pySketch
+        run: |
+          docker build --platform linux/amd64 -t pynaoqi:test .
+
+      - name: Arrancar Nao virtual y esperar a que NAOqi este listo
+        run: |
+          docker run -d --name virtual_nao --network host nao:test
+          for i in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+              echo "Puerto 9559 disponible tras ${i} intentos"
+              break
+            fi
+            echo "Esperando a NAOqi... intento ${i}/60"
+            sleep 2
+          done
+          if ! (echo > /dev/tcp/127.0.0.1/9559) 2>/dev/null; then
+            echo "ERROR: NAOqi no estuvo disponible en el puerto 9559"
+            docker logs virtual_nao 2>&1 | tail -40 || true
+            exit 1
+          fi
+          sleep 2
+
+      - name: Arrancar suscriptor del ejemplo 6
+        run: |
+          docker run -d --name pubsub_payload_sub --network host \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            -e NAOQI_PAYLOAD_OUTPUT_DIR=/app \
+            pynaoqi:test python2.7 /app/pubsub_payload.py sub
+          for i in $(seq 1 30); do
+            if docker logs pubsub_payload_sub 2>&1 | grep -q "Esperando publicaciones"; then
+              echo "Suscriptor preparado tras ${i} intentos"
+              exit 0
+            fi
+            echo "Esperando al suscriptor... intento ${i}/30"
+            sleep 1
+          done
+          echo "ERROR: el suscriptor no llego a estar preparado"
+          docker logs pubsub_payload_sub 2>&1 | tail -40 || true
+          exit 1
+
+      - name: Ejecutar publicador del ejemplo 6
+        run: |
+          docker run --rm --network host \
+            -v "$(pwd)/naoqi_pySketch/work:/app" \
+            -e PYTHONPATH=/app:/naoqi/pynaoqi-python2.7-2.1.4.13-linux64 \
+            pynaoqi:test timeout 90 python2.7 /app/pubsub_payload.py pub \
+            > /tmp/pub_payload.log 2>&1
+          cat /tmp/pub_payload.log
+
+      - name: Esperar al suscriptor y recoger logs
+        run: |
+          set +e
+          container_status=$(timeout 60 docker wait pubsub_payload_sub)
+          wait_status=$?
+          set -e
+          docker logs pubsub_payload_sub > /tmp/sub_payload.log 2>&1 || true
+          cat /tmp/sub_payload.log
+          if [ "$wait_status" -ne 0 ]; then
+            echo "ERROR: el suscriptor no termino dentro del tiempo esperado"
+            exit 1
+          fi
+          if [ "$container_status" != "0" ]; then
+            echo "ERROR: el suscriptor termino con codigo ${container_status}"
+            exit 1
+          fi
+
+      - name: Preparar artefactos
+        if: always()
+        run: |
+          mkdir -p artifacts
+          cp naoqi_pySketch/work/payload_metrics.json artifacts/ 2>/dev/null || true
+          cp naoqi_pySketch/work/payload_metrics.csv artifacts/ 2>/dev/null || true
+          cp /tmp/pub_payload.log artifacts/ 2>/dev/null || true
+          cp /tmp/sub_payload.log artifacts/ 2>/dev/null || true
+          docker logs virtual_nao > artifacts/naoqi_virtual.log 2>&1 || true
+          docker logs pubsub_payload_sub > artifacts/subscriber.log 2>&1 || true
+
+      - name: Validar comunicacion y metricas
+        run: |
+          grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/sub_payload.log
+          grep -q "\[PUBLISHED\] example/payload/small" /tmp/pub_payload.log
+          grep -q "\[PUBLISHED\] example/payload/medium" /tmp/pub_payload.log
+          grep -q "\[PUBLISHED\] example/payload/large" /tmp/pub_payload.log
+          grep -q "\[SUSCRIBED\] example/payload/small" /tmp/sub_payload.log
+          grep -q "\[SUSCRIBED\] example/payload/medium" /tmp/sub_payload.log
+          grep -q "\[SUSCRIBED\] example/payload/large" /tmp/sub_payload.log
+          test -s naoqi_pySketch/work/payload_metrics.json
+          test -s naoqi_pySketch/work/payload_metrics.csv
+          python3 - <<'PY'
+          import json
+
+          path = "naoqi_pySketch/work/payload_metrics.json"
+          with open(path) as f:
+              data = json.load(f)
+
+          results = data.get("results", [])
+          assert len(results) == 3, "Se esperaban 3 resultados, hay %d" % len(results)
+          names = set(r["payload"] for r in results)
+          assert names == {"small", "medium", "large"}, names
+          for row in results:
+              assert row["samples_valid"] > 0, row
+              assert row["latency_mean_ms"] is not None, row
+              assert row["latency_p95_ms"] is not None, row
+              assert row["jitter_ms"] is not None, row
+          print("Metricas validas para:", sorted(names))
+          PY
+          cat naoqi_pySketch/work/payload_metrics.json
+
+      - name: Publicar artefactos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naoqi-example-06-artifacts
+          path: artifacts/
+          if-no-files-found: warn
+
+      - name: Limpiar contenedores
+        if: always()
+        run: |
+          docker stop virtual_nao pubsub_payload_sub 2>/dev/null || true
+          docker rm virtual_nao pubsub_payload_sub 2>/dev/null || true
