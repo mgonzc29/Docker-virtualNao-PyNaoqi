@@ -1,0 +1,16 @@
+{
+  "thresholds": {
+    "latency_mean_ms": {
+      "warning": 20.0,
+      "critical": 35.0
+    },
+    "latency_p95_ms": {
+      "warning": 30.0,
+      "critical": 50.0
+    },
+    "jitter_ms": {
+      "warning": 10.0,
+      "critical": 20.0
+    }
+  }
+}

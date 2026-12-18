@@ -1,6 +1,8 @@
 # Uso de IA
 
-Prompt utilizado para guiar la instrumentación del ejemplo 6:
+Se reflejan aquí los promt utilizados para la realización de las diferentes partes de la práctica. Se ha utilizado DeepSeek V4.1 Flash 1214 a través de Opencode, con la siguiente dinámica de trabajo: se conversaba sobre los pasos a dar en la práctica en modo Plan hasta estar conforme y se le pedía que generase un Promt que agrupase las peticiones realizadas. Una vez revisado dicho promt se usaba el modo Plan para aplicar dicho promt.
+
+##Prompt utilizado para guiar la instrumentación del ejemplo 6:
 
 ```text
 Instrumenta el ejemplo 6 (`naoqi_pySketch/work/pubsub_payload.py`) para que mida el rendimiento de forma más completa, manteniendo la estructura y sencillez del script original.
@@ -25,4 +27,15 @@ Debe descargar el repo con Git LFS, construir las imágenes, arrancar el NAO vir
 
 Documenta este workflow en `docs/procesoPractica.md`. No implementes todavía los umbrales ni el evaluador.
 ```
+
+## Prompt para crear los umbrales y el evaluador
+
+```text
+Crea `config/thresholds-example-06.json` con umbrales de advertencia y crítico para latencia media, P95 y jitter, basados en las métricas reales de la última ejecución.
+
+Crea `scripts/evaluate_example_06.py`, en una versión sencilla y sin overrides por payload, para leer las métricas y los umbrales, validar los datos, evaluar cada métrica y payload, generar anotaciones `notice`, `warning` y `error`, escribir un informe en `GITHUB_STEP_SUMMARY`, guardar un informe en JSON y devolver código de salida 0, 1 o 2 según corresponda.
+
+Documenta este paso en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`. No integres todavía el evaluador en el workflow.
+```
+
 

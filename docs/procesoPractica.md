@@ -82,3 +82,71 @@ Actions con el nombre `naoqi-example-06-artifacts`.
 
 Esta versión del workflow todavía **no evalúa umbrales ni genera avisos**:
 solo ejecuta el experimento y recoge métricas para poder definirlos después.
+
+## Paso 4 — Umbrales y evaluador de rendimiento
+
+### Métricas reales de partida
+
+La primera ejecución del workflow generó estas métricas:
+
+| Payload | Latencia media | P95 | Jitter | Pérdidas |
+|---|---:|---:|---:|---:|
+| small | 9.943 ms | 16.880 ms | 5.054 ms | 0 |
+| medium | 10.994 ms | 19.269 ms | 6.032 ms | 0 |
+| large | 9.193 ms | 15.377 ms | 5.046 ms | 0 |
+
+En esa ejecución, el payload grande no fue más lento que el pequeño. Las
+diferencias están dentro de la variabilidad normal, así que los umbrales no
+asumen que aumentar el payload implique necesariamente peor rendimiento.
+
+### Fichero de umbrales
+
+Se ha creado `config/thresholds-example-06.json` con estos valores iniciales:
+
+| Métrica | Warning | Crítico |
+|---|---:|---:|
+| Latencia media | > 20 ms | > 35 ms |
+| Latencia P95 | > 30 ms | > 50 ms |
+| Jitter | > 10 ms | > 20 ms |
+
+Se aplican a los tres payloads.
+
+Criterio aplicado:
+
+- Normal: valor menor o igual que el umbral de advertencia.
+- Warning: valor mayor que el de advertencia y menor o igual que el crítico.
+- Error: valor mayor que el crítico.
+
+Los umbrales son provisionales y se pueden ajustar después de varias
+ejecuciones para reducir falsos positivos por la variabilidad de GitHub
+Actions.
+
+### Evaluador
+
+Se ha creado `scripts/evaluate_example_06.py`. El evaluador:
+
+- Lee las métricas y el fichero de umbrales.
+- Comprueba que existen los tres payloads y que las métricas son válidas.
+- Distingue un error funcional de un incumplimiento de rendimiento.
+- Evalúa cada métrica y payload de forma independiente.
+- Genera anotaciones `::notice::`, `::warning::` y `::error::`.
+- Escribe un informe Markdown en `GITHUB_STEP_SUMMARY`.
+- Guarda un único informe estructurado en `performance_report.json`.
+- Devuelve:
+  - `0` si todo es normal o solo hay warnings.
+  - `1` si hay un error crítico de rendimiento.
+  - `2` si hay un error funcional o de configuración.
+
+Ejemplo de ejecución:
+
+```bash
+python3 scripts/evaluate_example_06.py \
+  --metrics naoqi_pySketch/work/payload_metrics.json \
+  --thresholds config/thresholds-example-06.json \
+  --output-dir artifacts
+```
+
+El evaluador todavía **no está integrado en el workflow**. Ese será el
+siguiente paso, junto con las pruebas de los escenarios normal, warning,
+error crítico y fallo funcional.
+
