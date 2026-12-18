@@ -126,6 +126,8 @@ Actions.
 Se ha creado `scripts/evaluate_example_06.py`. El evaluador:
 
 - Lee las métricas y el fichero de umbrales.
+- Si se le pasan los logs del publicador y del suscriptor, comprueba que hay
+  conexión a `ALMemory` y que se publicaron y recibieron los tres payloads.
 - Comprueba que existen los tres payloads y que las métricas son válidas.
 - Distingue un error funcional de un incumplimiento de rendimiento.
 - Evalúa cada métrica y payload de forma independiente.
@@ -146,7 +148,43 @@ python3 scripts/evaluate_example_06.py \
   --output-dir artifacts
 ```
 
-El evaluador todavía **no está integrado en el workflow**. Ese será el
-siguiente paso, junto con las pruebas de los escenarios normal, warning,
-error crítico y fallo funcional.
+El evaluador se integra en el workflow en el Paso 5.
+
+## Paso 5 — Integración del evaluador en el workflow
+
+Se ha añadido al workflow `.github/workflows/06-pubsub-payload.yml` el paso
+`Evaluar funcionamiento y rendimiento`, que ejecuta:
+
+```bash
+python3 scripts/evaluate_example_06.py \
+  --metrics naoqi_pySketch/work/payload_metrics.json \
+  --thresholds config/thresholds-example-06.json \
+  --pub-log /tmp/pub_payload.log \
+  --sub-log /tmp/sub_payload.log \
+  --output-dir artifacts
+```
+
+Cambios realizados:
+
+- El evaluador comprueba ahora también los logs del publicador y del
+  suscriptor: conexión a `ALMemory`, publicación y recepción de los tres
+  payloads.
+- El paso del evaluador se ejecuta con `if: always()`, de modo que también
+  genera informe y anotaciones cuando falla la comunicación.
+- El evaluador sustituye a la validación separada que había antes con `grep`
+  y un script Python dentro del workflow. Ahora es el único punto de
+  evaluación funcional y de rendimiento.
+- `performance_report.json` se guarda en `artifacts/` y se publica dentro del
+  artefacto `naoqi-example-06-artifacts`.
+- El informe Markdown se escribe automáticamente en `GITHUB_STEP_SUMMARY`.
+- Los artefactos se siguen publicando y los contenedores se siguen limpiando
+  con `if: always()`.
+
+Resultado según el evaluador:
+
+- Todo normal: anotaciones `notice`, salida `0`.
+- Alguna advertencia: anotaciones `warning`, salida `0`.
+- Degradación crítica: anotaciones `error`, salida `1` y workflow fallido.
+- Fallo de comunicación o métricas inválidas: anotación `error`, salida `2`,
+  estado funcional `FAILED` y workflow fallido.
 

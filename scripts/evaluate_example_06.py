@@ -88,6 +88,35 @@ def load_metrics(path, thresholds):
     return by_payload
 
 
+def read_log(path, description):
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError as exc:
+        raise EvaluationError(
+            "No se pudo leer %s (%s): %s" % (description, path, exc))
+
+
+def validate_logs(pub_path, sub_path):
+    pub_log = read_log(pub_path, "el log del publicador")
+    sub_log = read_log(sub_path, "el log del suscriptor")
+
+    required = []
+    for payload in PAYLOADS:
+        required.append(("publicador",
+                         "[PUBLISHED] example/payload/%s" % payload, pub_log))
+        required.append(("suscriptor",
+                         "[SUSCRIBED] example/payload/%s" % payload, sub_log))
+    required.append(("suscriptor",
+                     "Conectado a ALMemory en 127.0.0.1:9559", sub_log))
+
+    missing = ["%s: %s" % (source, token)
+               for source, token, text in required if token not in text]
+    if missing:
+        raise EvaluationError(
+            "Faltan evidencias en los logs: %s" % "; ".join(missing))
+
+
 def annotation(severity, title, message):
     safe = (str(message).replace("%", "%25")
             .replace("\r", "%0D").replace("\n", "%0A"))
@@ -232,11 +261,18 @@ def main():
         "--metrics", default="naoqi_pySketch/work/payload_metrics.json")
     parser.add_argument(
         "--thresholds", default="config/thresholds-example-06.json")
+    parser.add_argument("--pub-log", default=None)
+    parser.add_argument("--sub-log", default=None)
     parser.add_argument("--output-dir", default="artifacts")
     args = parser.parse_args()
 
     try:
         thresholds = load_thresholds(args.thresholds)
+        if args.pub_log or args.sub_log:
+            if not (args.pub_log and args.sub_log):
+                raise EvaluationError(
+                    "Debe indicar --pub-log y --sub-log a la vez")
+            validate_logs(args.pub_log, args.sub_log)
         by_payload = load_metrics(args.metrics, thresholds)
     except EvaluationError as exc:
         message = "Error funcional: %s" % exc

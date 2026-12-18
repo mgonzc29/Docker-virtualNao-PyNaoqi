@@ -103,36 +103,15 @@ jobs:
           docker logs virtual_nao > artifacts/naoqi_virtual.log 2>&1 || true
           docker logs pubsub_payload_sub > artifacts/subscriber.log 2>&1 || true
 
-      - name: Validar comunicacion y metricas
+      - name: Evaluar funcionamiento y rendimiento
+        if: always()
         run: |
-          grep -q "Conectado a ALMemory en 127.0.0.1:9559" /tmp/sub_payload.log
-          grep -q "\[PUBLISHED\] example/payload/small" /tmp/pub_payload.log
-          grep -q "\[PUBLISHED\] example/payload/medium" /tmp/pub_payload.log
-          grep -q "\[PUBLISHED\] example/payload/large" /tmp/pub_payload.log
-          grep -q "\[SUSCRIBED\] example/payload/small" /tmp/sub_payload.log
-          grep -q "\[SUSCRIBED\] example/payload/medium" /tmp/sub_payload.log
-          grep -q "\[SUSCRIBED\] example/payload/large" /tmp/sub_payload.log
-          test -s naoqi_pySketch/work/payload_metrics.json
-          test -s naoqi_pySketch/work/payload_metrics.csv
-          python3 - <<'PY'
-          import json
-
-          path = "naoqi_pySketch/work/payload_metrics.json"
-          with open(path) as f:
-              data = json.load(f)
-
-          results = data.get("results", [])
-          assert len(results) == 3, "Se esperaban 3 resultados, hay %d" % len(results)
-          names = set(r["payload"] for r in results)
-          assert names == {"small", "medium", "large"}, names
-          for row in results:
-              assert row["samples_valid"] > 0, row
-              assert row["latency_mean_ms"] is not None, row
-              assert row["latency_p95_ms"] is not None, row
-              assert row["jitter_ms"] is not None, row
-          print("Metricas validas para:", sorted(names))
-          PY
-          cat naoqi_pySketch/work/payload_metrics.json
+          python3 scripts/evaluate_example_06.py \
+            --metrics naoqi_pySketch/work/payload_metrics.json \
+            --thresholds config/thresholds-example-06.json \
+            --pub-log /tmp/pub_payload.log \
+            --sub-log /tmp/sub_payload.log \
+            --output-dir artifacts
 
       - name: Publicar artefactos
         if: always()

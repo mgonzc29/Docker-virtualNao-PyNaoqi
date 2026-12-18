@@ -38,4 +38,14 @@ Crea `scripts/evaluate_example_06.py`, en una versión sencilla y sin overrides 
 Documenta este paso en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`. No integres todavía el evaluador en el workflow.
 ```
 
+## Prompt para integrar el evaluador en el workflow
+
+```text
+Integra el evaluador en el workflow del ejemplo 6 y amplía `scripts/evaluate_example_06.py` para validar también los logs del publicador y del suscriptor.
+
+El evaluador debe comprobar conexión a ALMemory, publicación y recepción de los tres payloads. Añade al workflow un paso `Evaluar funcionamiento y rendimiento` con `if: always()` que use las métricas, los umbrales y ambos logs, guarde `performance_report.json` en `artifacts/` y mantenga la publicación de artefactos y la limpieza de contenedores siempre.
+
+Sustituye la validación separada con `grep` por el evaluador y documenta este paso en `docs/procesoPractica.md`. Añade este prompt a `IA_usage.md`.
+```
+
 
