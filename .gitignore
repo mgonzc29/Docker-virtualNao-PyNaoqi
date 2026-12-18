@@ -4,3 +4,4 @@
 # Python bytecode
 *.pyc
 __pycache__/
+tmp/naoqi-example-06-artifacts.zip
