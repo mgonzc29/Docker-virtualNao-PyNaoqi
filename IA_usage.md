@@ -48,4 +48,22 @@ El evaluador debe comprobar conexión a ALMemory, publicación y recepción de l
 Sustituye la validación separada con `grep` por el evaluador y documenta este paso en `docs/procesoPractica.md`. Añade este prompt a `IA_usage.md`.
 ```
 
+## Prompt para crear fixtures sintéticos del evaluador
+
+```text
+Crea fixtures sintéticos en `tests/example-06/fixtures/` para probar `scripts/evaluate_example_06.py` sin Docker ni NAO. No modifiques el evaluador, los umbrales ni los workflows. No hagas commit.
+
+Cada caso tendrá `payload_metrics.json`, `pub.log` y `sub.log`:
+- `normal`: todo bajo los umbrales; salida 0 y `notice`.
+- `warning`: una métrica por encima del warning; salida 0 y `warning`.
+- `critical`: una métrica por encima del crítico y otra en warning; salida 1, `warning` y `error`.
+- `exact-threshold`: valores exactamente iguales a warning y crítico; salida 0, `notice` y `warning`.
+- `missing-metrics`: falta un payload; salida 2 y `error`.
+- `invalid-metrics`: una métrica con valor no numérico; salida 2 y `error`.
+
+Usa los umbrales de `config/thresholds-example-06.json`. Los logs deben contener `Conectado a ALMemory en 127.0.0.1:9559` y las líneas `[PUBLISHED]` y `[SUSCRIBED]` de `small`, `medium` y `large`. En todos los casos los logs serán válidos; solo fallarán las métricas cuando corresponda.
+
+Crea `tests/example-06/README.md` indicando que son datos sintéticos y que no sustituyen la ejecución real. Verifica cada caso ejecutando el evaluador y documenta el paso en `docs/procesoPractica.md` y añade este promt a `IA_usage.md`.
+```
+
 

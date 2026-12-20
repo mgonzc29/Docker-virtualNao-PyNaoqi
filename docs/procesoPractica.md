@@ -188,3 +188,48 @@ Resultado según el evaluador:
 - Fallo de comunicación o métricas inválidas: anotación `error`, salida `2`,
   estado funcional `FAILED` y workflow fallido.
 
+## Paso 6 — Fixtures sintéticos para validar el evaluador
+
+Se han creado fixtures sintéticos en `tests/example-06/fixtures/` para probar
+`scripts/evaluate_example_06.py` sin Docker ni NAO. Estos datos no sustituyen
+la ejecución real del experimento; la evidencia real del escenario normal es
+la ejecución del workflow principal.
+
+El enunciado permite expresamente usar datos sintéticos para probar el
+evaluador, siempre que se identifiquen y no sustituyan la ejecución real.
+
+Casos creados:
+
+| Caso | Qué prueba | Salida | Anotaciones |
+|---|---|---:|---|
+| `normal` | Todas las métricas dentro de los umbrales | 0 | `notice` |
+| `warning` | Una métrica entre warning y crítico | 0 | `warning` |
+| `critical` | Una métrica crítica y otra en warning | 1 | `warning` y `error` |
+| `exact-threshold` | Valores exactamente iguales a warning y crítico | 0 | `notice` y `warning` |
+| `missing-metrics` | Falta un payload en las métricas | 2 | `error` |
+| `invalid-metrics` | Una métrica no numérica | 2 | `error` |
+
+Los logs son válidos en todos los casos. Los fallos se provocan únicamente en
+las métricas cuando corresponde. La descripción de cada caso está en
+`tests/example-06/README.md`.
+
+Verificación local:
+
+```bash
+python3 scripts/evaluate_example_06.py \
+  --metrics tests/example-06/fixtures/<caso>/payload_metrics.json \
+  --thresholds config/thresholds-example-06.json \
+  --pub-log tests/example-06/fixtures/<caso>/pub.log \
+  --sub-log tests/example-06/fixtures/<caso>/sub.log \
+  --output-dir /tmp/example-06-<caso>
+```
+
+Resultados obtenidos:
+
+- `normal`: salida `0`, 9 anotaciones `notice`, rendimiento `PASSED`.
+- `warning`: salida `0`, 8 `notice` y 1 `warning`, rendimiento `PASSED WITH WARNINGS`.
+- `critical`: salida `1`, 7 `notice`, 1 `warning` y 1 `error`, rendimiento `FAILED`.
+- `exact-threshold`: salida `0`, 6 `notice` y 3 `warning`, rendimiento `PASSED WITH WARNINGS`.
+- `missing-metrics`: salida `2`, 1 `error`, estado funcional `FAILED`.
+- `invalid-metrics`: salida `2`, 1 `error`, estado funcional `FAILED`.
+
