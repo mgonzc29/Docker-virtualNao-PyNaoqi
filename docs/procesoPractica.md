@@ -233,3 +233,36 @@ Resultados obtenidos:
 - `missing-metrics`: salida `2`, 1 `error`, estado funcional `FAILED`.
 - `invalid-metrics`: salida `2`, 1 `error`, estado funcional `FAILED`.
 
+## Paso 7 — Workflow de validación sintética
+
+Se ha creado `.github/workflows/06-pubsub-payload-validation.yml` para ejecutar
+el evaluador con los fixtures del Paso 6, sin Docker ni NAO.
+
+El workflow:
+
+- Se lanza manualmente con `workflow_dispatch`.
+- También se ejecuta en `push` cuando cambian los fixtures, el evaluador, los
+  umbrales o el propio workflow.
+- Usa una matriz con un job por caso.
+- Ejecuta el evaluador con el `payload_metrics.json`, `pub.log` y `sub.log` de
+  cada fixture, usando `config/thresholds-example-06.json`.
+- Comprueba que el código de salida coincide con el esperado.
+- Comprueba que aparecen las anotaciones esperadas.
+- Publica el `performance_report.json` de cada caso como artefacto.
+
+Casos que valida:
+
+| Caso | Salida esperada | Anotaciones esperadas |
+|---|---:|---|
+| `normal` | 0 | `notice` |
+| `warning` | 0 | `warning` |
+| `critical` | 1 | `warning` y `error` |
+| `exact-threshold` | 0 | `notice` y `warning` |
+| `missing-metrics` | 2 | `error` |
+| `invalid-metrics` | 2 | `error` |
+
+Los casos `critical`, `missing-metrics` e `invalid-metrics` generan anotaciones
+`error` esperadas. El job de validación termina en verde si el código de salida
+y las anotaciones coinciden con lo esperado.
+
+

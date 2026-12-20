@@ -1,0 +1,77 @@
+name: "Validacion sintetica - Ejemplo 6"
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tests/example-06/**"
+      - "scripts/evaluate_example_06.py"
+      - "config/thresholds-example-06.json"
+      - ".github/workflows/06-pubsub-payload-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: normal
+            expected_exit: 0
+            expected_annotations: "notice"
+          - case: warning
+            expected_exit: 0
+            expected_annotations: "warning"
+          - case: critical
+            expected_exit: 1
+            expected_annotations: "warning error"
+          - case: exact-threshold
+            expected_exit: 0
+            expected_annotations: "notice warning"
+          - case: missing-metrics
+            expected_exit: 2
+            expected_annotations: "error"
+          - case: invalid-metrics
+            expected_exit: 2
+            expected_annotations: "error"
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar caso ${{ matrix.case }}
+        run: |
+          set +e
+          output=$(python3 scripts/evaluate_example_06.py \
+            --metrics "tests/example-06/fixtures/${{ matrix.case }}/payload_metrics.json" \
+            --thresholds config/thresholds-example-06.json \
+            --pub-log "tests/example-06/fixtures/${{ matrix.case }}/pub.log" \
+            --sub-log "tests/example-06/fixtures/${{ matrix.case }}/sub.log" \
+            --output-dir "artifacts/${{ matrix.case }}" 2>&1)
+          status=$?
+          set -e
+
+          printf '%s\n' "$output"
+
+          if [ "$status" -ne "${{ matrix.expected_exit }}" ]; then
+            echo "ERROR: salida ${status}, esperada ${{ matrix.expected_exit }}"
+            exit 1
+          fi
+
+          for annotation in ${{ matrix.expected_annotations }}; do
+            if ! printf '%s\n' "$output" | grep -q "::${annotation}"; then
+              echo "ERROR: falta la anotacion ${annotation}"
+              exit 1
+            fi
+          done
+
+      - name: Publicar informe del caso ${{ matrix.case }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naoqi-example-06-validation-${{ matrix.case }}
+          path: artifacts/${{ matrix.case }}/performance_report.json
+          if-no-files-found: error

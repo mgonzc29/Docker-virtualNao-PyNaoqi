@@ -66,4 +66,25 @@ Usa los umbrales de `config/thresholds-example-06.json`. Los logs deben contener
 Crea `tests/example-06/README.md` indicando que son datos sintéticos y que no sustituyen la ejecución real. Verifica cada caso ejecutando el evaluador y documenta el paso en `docs/procesoPractica.md` y añade este promt a `IA_usage.md`.
 ```
 
+## Prompt para crear el workflow de validación sintética
+
+```text
+Crea `.github/workflows/06-pubsub-payload-validation.yml` para probar `scripts/evaluate_example_06.py` con los fixtures de `tests/example-06/fixtures/`, sin Docker ni NAO. No modifiques el evaluador, los umbrales, los fixtures ni el workflow principal. No hagas commit.
+
+El workflow se lanzará con `workflow_dispatch` y en `push` cuando cambien los fixtures, el evaluador o el propio workflow. Usa una matriz con un job por caso:
+
+- `normal`: salida 0 y `notice`.
+- `warning`: salida 0 y `warning`.
+- `critical`: salida 1, `warning` y `error`.
+- `exact-threshold`: salida 0, `notice` y `warning`.
+- `missing-metrics`: salida 2 y `error`.
+- `invalid-metrics`: salida 2 y `error`.
+
+En cada job, ejecuta el evaluador con el `payload_metrics.json`, `pub.log` y `sub.log` de su fixture, usando `config/thresholds-example-06.json`. Comprueba el código de salida y las anotaciones esperadas. Si no coinciden, falla el job. Publica el `performance_report.json` como artefacto.
+
+Los casos `critical`, `missing-metrics` e `invalid-metrics` mostrarán anotaciones `error` esperadas; el job debe quedar en verde si las comprobaciones pasan.
+
+Documenta el workflow en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`.
+```
+
 
