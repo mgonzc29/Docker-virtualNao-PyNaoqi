@@ -99,4 +99,6 @@ No modifiques el evaluador, los umbrales ni los fixtures.
 Documenta este cambio en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`.
 ```
 
+También se ha utilizado IA para actualizar `README.md` y `README.es.md` con el diseño, los umbrales, los resultados, las evidencias y las respuestas de reflexión.
+
 
