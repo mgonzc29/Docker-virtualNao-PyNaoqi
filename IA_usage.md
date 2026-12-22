@@ -87,4 +87,16 @@ Los casos `critical`, `missing-metrics` e `invalid-metrics` mostrarán anotacion
 Documenta el workflow en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`.
 ```
 
+## Prompt para simular el fallo de comunicación
+
+```text
+Añade al workflow `.github/workflows/06-pubsub-payload.yml` una entrada manual `simulate_communication_failure` de tipo booleano, por defecto `false`.
+
+Cuando esté marcada como `true`, el workflow no debe arrancar NAOqi, debe mostrar un mensaje indicando que se simula el fallo y dejar que el suscriptor intente conectarse y falle. El resto de pasos deben mantenerse: el evaluador, la publicación de artefactos y la limpieza se ejecutan siempre. En ejecuciones `push`, `pull_request` o manuales sin marcar, el workflow debe funcionar igual que antes.
+
+No modifiques el evaluador, los umbrales ni los fixtures.
+
+Documenta este cambio en `docs/procesoPractica.md` y añade este prompt a `IA_usage.md`.
+```
+
 

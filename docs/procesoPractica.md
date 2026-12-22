@@ -265,4 +265,29 @@ Los casos `critical`, `missing-metrics` e `invalid-metrics` generan anotaciones
 `error` esperadas. El job de validación termina en verde si el código de salida
 y las anotaciones coinciden con lo esperado.
 
+## Paso 8 — Simulación del fallo de comunicación
+
+Se ha añadido al workflow `.github/workflows/06-pubsub-payload.yml` una entrada
+manual llamada `simulate_communication_failure`, de tipo booleano y con valor
+`false` por defecto.
+
+El funcionamiento es el siguiente:
+
+- En ejecuciones `push`, `pull_request` o manuales sin marcar la casilla, el
+  workflow funciona igual que antes: arranca NAOqi y ejecuta el experimento
+  normal.
+- Si se lanza manualmente y se marca `simulate_communication_failure` como
+  `true`, se muestra un mensaje indicando que se simula el fallo y se omite el
+  arranque de NAOqi.
+- El suscriptor intenta conectarse igualmente a `127.0.0.1:9559`, pero falla al
+  no encontrar NAOqi. El publicador no llega a ejecutarse.
+- Como los pasos de artefactos, evaluación y limpieza tienen `if: always()`, se
+  siguen ejecutando aunque el workflow falle. El evaluador devuelve el código
+  `2` por error funcional y guarda `performance_report.json` en el artefacto.
+- La ejecución normal lanzada por el push posterior al cambio terminó
+  correctamente, por lo que el comportamiento normal no se ha visto afectado.
+
+La ejecución manual con la simulación activada se utiliza para obtener la
+evidencia del escenario obligatorio de fallo de comunicación.
+
 
