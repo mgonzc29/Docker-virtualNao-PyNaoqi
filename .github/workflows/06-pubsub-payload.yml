@@ -2,6 +2,12 @@ name: "CI - Ejemplo 6: latencia y jitter por payload"
 
 on:
   workflow_dispatch:
+    inputs:
+      simulate_communication_failure:
+        description: "No arrancar NAOqi para simular un fallo de comunicacion"
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [ main ]
   pull_request:
@@ -29,7 +35,13 @@ jobs:
         run: |
           docker build --platform linux/amd64 -t pynaoqi:test .
 
+      - name: Simular fallo de comunicacion
+        if: ${{ inputs.simulate_communication_failure == true }}
+        run: |
+          echo "Fallo de comunicacion simulado: no se arranca NAOqi."
+
       - name: Arrancar Nao virtual y esperar a que NAOqi este listo
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.simulate_communication_failure != true }}
         run: |
           docker run -d --name virtual_nao --network host nao:test
           for i in $(seq 1 60); do
